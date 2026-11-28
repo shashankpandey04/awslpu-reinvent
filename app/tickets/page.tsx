@@ -503,7 +503,7 @@ export default function TicketsPage() {
               <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#c5a5ff] sm:text-xs">
                 AWS Student Builder Group <span className="text-[#FF00D4]">·</span> LPU
               </p>
-              <h1 className="text-3xl font-light tracking-[-0.05em] text-white sm:text-5xl lg:text-6xl">
+              <h1 className="text-3xl font-light tracking-tighter text-white sm:text-5xl lg:text-6xl">
                 Choose your pass
               </h1>
               <p className="mt-3 max-w-xl text-xs font-light leading-relaxed text-white/60 sm:text-sm sm:leading-6">
@@ -593,7 +593,7 @@ export default function TicketsPage() {
                 </p>
               </div>
             ) : categories.length === 0 ? (
-              <div className="flex flex-col items-center justify-center border border-white/10 bg-white/[0.01] py-24 text-center">
+              <div className="flex flex-col items-center justify-center border border-white/10 bg-white/1 py-24 text-center">
                 <TicketIcon className="h-12 w-12 text-white/30 mb-3" />
                 <h3 className="text-xl font-light text-white">No passes currently available</h3>
                 <p className="mt-2 text-xs text-white/50 max-w-md">
@@ -613,7 +613,7 @@ export default function TicketsPage() {
                   role="region"
                   aria-label="Available tickets. Swipe horizontally to compare pass options."
                   tabIndex={0}
-                  className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 pb-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7a9ff] md:mx-0 md:grid md:grid-cols-2 md:items-stretch md:gap-4 md:overflow-visible md:px-0 md:pb-0 xl:grid-cols-3"
+                  className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 pb-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e7a9ff] md:mx-0 md:grid md:grid-cols-2 md:items-stretch md:gap-4 md:overflow-visible md:px-0 md:pb-0 xl:grid-cols-3"
                 >
                   {categories.map((cat, idx) => {
                     const priceInRupees = cat.price_in_paise / 100

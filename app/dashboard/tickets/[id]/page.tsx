@@ -137,7 +137,7 @@ export default function TicketDetailPage({
           </div>
 
           <div className="my-10 flex justify-center">
-            <QrCode value={ticket.ticket_code} size={240} />
+            <QrCode value={ticket.ticket_code || ticket.id} size={240} />
           </div>
 
           <div className="space-y-3 border-y border-white/10 py-6 text-xs text-white/60">
