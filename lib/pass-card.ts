@@ -94,14 +94,14 @@ export function renderPassCard({ category, holder, ticketCode }: PassCardInput) 
 
   try {
     const matrix = generateQrMatrix(ticketCode)
-    const quiet = 2
+    const quiet = 4
     const cells = matrix.length + quiet * 2
     const box = 520
     const cell = box / cells
     const x0 = (W - box) / 2
     const y0 = 270
     b.fillStyle = "#ffffff"
-    b.fillRect(x0 - 20, y0 - 20, box + 40, box + 40)
+    b.fillRect(x0 - 16, y0 - 16, box + 32, box + 32)
     b.fillStyle = "#0a0612"
     matrix.forEach((row, y) =>
       row.forEach((on, x) => {

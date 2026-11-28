@@ -29,6 +29,7 @@ import { useAuth } from "@/providers/auth-provider"
 import { QrCode } from "@/components/qr-code"
 import { PassLanyard } from "@/components/pass-lanyard"
 import { WorkshopTab } from "@/components/dashboard/workshop-tab"
+import { AttendanceTab } from "@/components/dashboard/attendance-tab"
 import type { Ticket } from "@/types/ticketing"
 
 function DashboardContent() {
@@ -36,9 +37,11 @@ function DashboardContent() {
   const searchParams = useSearchParams()
   const { user, loading, authenticated, refreshUser } = useAuth()
 
-  const [activeTab, setActiveTab] = useState<"overview" | "tickets" | "workshops" | "profile">(
+  const [activeTab, setActiveTab] = useState<"overview" | "tickets" | "workshops" | "attendance" | "profile">(
     searchParams.get("tab") === "workshops"
       ? "workshops"
+      : searchParams.get("tab") === "attendance"
+      ? "attendance"
       : searchParams.get("tab") === "profile"
       ? "profile"
       : "overview"
@@ -104,6 +107,16 @@ function DashboardContent() {
     }
     loadTickets()
   }, [authenticated])
+
+  const hasTicket = tickets.length > 0 && tickets.some((t) => t.status === "valid" || t.status === "used")
+
+  useEffect(() => {
+    if (!loadingTickets && !hasTicket) {
+      if (activeTab === "workshops" || activeTab === "attendance") {
+        setActiveTab("overview")
+      }
+    }
+  }, [loadingTickets, hasTicket, activeTab])
 
   const handleCopyTicketCode = (code: string) => {
     navigator.clipboard.writeText(code)
@@ -281,19 +294,37 @@ function DashboardContent() {
               </span>
             )}
           </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("workshops")}
-            aria-pressed={activeTab === "workshops"}
-            className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[9px] font-semibold tracking-wide transition-all sm:min-h-0 sm:shrink-0 sm:flex-row sm:gap-2 sm:rounded-full sm:px-5 sm:py-2.5 sm:text-xs ${
-              activeTab === "workshops"
-                ? "bg-[#FF00D4] text-white shadow-[0_4px_16px_rgba(255,0,212,0.18)]"
-                : "text-white/55 hover:bg-white/[0.06] hover:text-white"
-            }`}
-          >
-            <GraduationCap className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-            <span>Workshops</span>
-          </button>
+          {hasTicket && (
+            <>
+              <button
+                type="button"
+                onClick={() => setActiveTab("workshops")}
+                aria-pressed={activeTab === "workshops"}
+                className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[9px] font-semibold tracking-wide transition-all sm:min-h-0 sm:shrink-0 sm:flex-row sm:gap-2 sm:rounded-full sm:px-5 sm:py-2.5 sm:text-xs ${
+                  activeTab === "workshops"
+                    ? "bg-[#FF00D4] text-white shadow-[0_4px_16px_rgba(255,0,212,0.18)]"
+                    : "text-white/55 hover:bg-white/[0.06] hover:text-white"
+                }`}
+              >
+                <GraduationCap className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span>Workshops</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveTab("attendance")}
+                aria-pressed={activeTab === "attendance"}
+                className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-2 py-1.5 text-[9px] font-semibold tracking-wide transition-all sm:min-h-0 sm:shrink-0 sm:flex-row sm:gap-2 sm:rounded-full sm:px-5 sm:py-2.5 sm:text-xs ${
+                  activeTab === "attendance"
+                    ? "bg-[#FF00D4] text-white shadow-[0_4px_16px_rgba(255,0,212,0.18)]"
+                    : "text-white/55 hover:bg-white/[0.06] hover:text-white"
+                }`}
+              >
+                <CheckCircle2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                <span>Attendance</span>
+              </button>
+            </>
+          )}
           <button
             type="button"
             onClick={() => setActiveTab("profile")}
@@ -541,7 +572,7 @@ function DashboardContent() {
                       <p className="mt-1 text-xs text-white/45">Admit one · {fullName}</p>
 
                       <div className="my-4 flex items-center gap-4 rounded-2xl bg-white/[0.035] p-3">
-                        <QrCode value={ticket.ticket_code} size={136} />
+                        <QrCode value={ticket.ticket_code || ticket.id} size={136} />
                         <div className="min-w-0 space-y-3 text-[10px]">
                           <div>
                             <p className="text-white/35">FESTIVAL DATES</p>
@@ -593,9 +624,15 @@ function DashboardContent() {
           </div>
         )}
 
-        {activeTab === "workshops" && (
+        {hasTicket && activeTab === "workshops" && (
           <div className="mt-5 sm:mt-8">
             <WorkshopTab user={user} />
+          </div>
+        )}
+
+        {hasTicket && activeTab === "attendance" && (
+          <div className="mt-5 sm:mt-8">
+            <AttendanceTab onSwitchToWorkshops={() => setActiveTab("workshops")} />
           </div>
         )}
 
@@ -815,7 +852,7 @@ function DashboardContent() {
 
               <div className="my-8 flex justify-center">
                 <div className="rounded-2xl bg-white p-3">
-                  <QrCode value={selectedTicket.ticket_code} size={200} />
+                  <QrCode value={selectedTicket.ticket_code || selectedTicket.id} size={200} />
                 </div>
               </div>
 
