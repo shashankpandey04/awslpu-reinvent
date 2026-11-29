@@ -114,55 +114,6 @@ export default function SponsorsPage() {
           </div>
         </div>
 
-        {/* Core Founding Partners */}
-        {(activeTier === "all" || activeTier === "title" || activeTier === "technology") && (
-          <section className="mt-12 grid border-t border-white/15 sm:grid-cols-2">
-            <div className="border-b border-white/15 py-8 pr-6 sm:border-r">
-              <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-white/40">
-                TITLE PARTNER
-              </span>
-              <div className="mt-5 flex flex-wrap items-center gap-6">
-                <img
-                  src="/partners/aws-cleanED.png"
-                  alt="AWS"
-                  className="h-12 w-auto object-contain"
-                />
-                <img
-                  src="/partners/lpu-clean-boundaryED.png"
-                  alt="Lovely Professional University"
-                  className="h-12 w-auto object-contain"
-                />
-              </div>
-              <p className="mt-4 text-sm text-white/60">
-                Hosted at Lovely Professional University with AWS Student Builder Group.
-              </p>
-            </div>
-
-            <div className="border-b border-white/15 py-8 sm:pl-8">
-              <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-white/40">
-                TECHNOLOGY PARTNER
-              </span>
-              <div className="mt-5 flex items-center gap-4">
-                <img
-                  src="/partners/awssbg-transparentED.png"
-                  alt="AWS Student Builder Group"
-                  className="h-12 w-auto object-contain"
-                />
-                <div>
-                  <div className="text-base font-medium text-white">
-                    AWS Student Builder Group
-                  </div>
-                  <div className="text-sm text-white/55">at LPU</div>
-                </div>
-              </div>
-              <p className="mt-4 text-sm text-white/60">
-                Organizing technical tracks, hands-on cloud labs, and the Builders Hackathon.
-              </p>
-            </div>
-          </section>
-        )}
-
-        {/* Dynamic Sponsors & Community Partners from Backend (Supabase Public URLs) */}
         {loading ? (
           <div className="py-20 text-center text-sm text-white/50">
             <RefreshCw className="mx-auto mb-3 h-5 w-5 animate-spin text-white/40" />
