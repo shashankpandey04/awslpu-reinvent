@@ -1,3 +1,16 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+
+interface CommunityPartner {
+  id: string;
+  name: string;
+  tier: string;
+  logo_url: string;
+  website_url?: string | null;
+}
+
 const sponsors = [
   { name: "Title Partner", tier: "TITLE" },
   { name: "Technology Partner", tier: "TECHNOLOGY" },
@@ -5,6 +18,23 @@ const sponsors = [
 ];
 
 export function SponsorsPartners() {
+  const [communityPartners, setCommunityPartners] = useState<CommunityPartner[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/sponsors")
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (active && Array.isArray(data)) {
+          setCommunityPartners(data.filter((p) => p.tier === "community" || p.tier === "sponsor"));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <section
       id="partners"
@@ -33,10 +63,12 @@ export function SponsorsPartners() {
 
         <div className="mt-12 grid border-t border-white/15 sm:mt-16 sm:grid-cols-3">
           {sponsors.map((sponsor, index) => (
-            <div
+            <Link
               key={sponsor.tier}
-              className={`group flex min-h-36 flex-col justify-between border-b border-white/15 px-5 py-6 transition-colors duration-300 hover:bg-white/2.5 sm:min-h-44 sm:px-7 sm:py-8 ${index !== 0 ? "sm:border-l" : ""
-                }`}
+              href="/sponsors"
+              className={`group flex min-h-36 flex-col justify-between border-b border-white/15 px-5 py-6 transition-colors duration-300 hover:bg-white/2.5 sm:min-h-44 sm:px-7 sm:py-8 ${
+                index !== 0 ? "sm:border-l" : ""
+              }`}
             >
               <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-white/40">
                 {sponsor.tier}
@@ -47,7 +79,6 @@ export function SponsorsPartners() {
                   <span className="text-lg font-light text-white/75 transition-colors duration-300 group-hover:text-white sm:text-xl">
                     {sponsor.name}
                   </span>
-
 
                   <span className="text-[#FF2D87] transition-transform duration-300 group-hover:translate-x-1">
                     ↗
@@ -82,8 +113,28 @@ export function SponsorsPartners() {
                     </span>
                   </div>
                 )}
+
+                {sponsor.tier === "COMMUNITY" && (
+                  <div className="mt-4 flex flex-wrap items-center gap-3">
+                    {communityPartners.length > 0 ? (
+                      communityPartners.slice(0, 4).map((cp) => (
+                        <img
+                          key={cp.id}
+                          src={cp.logo_url}
+                          alt={cp.name}
+                          title={cp.name}
+                          className="h-10 max-w-[110px] w-auto object-contain"
+                        />
+                      ))
+                    ) : (
+                      <span className="text-xs text-white/45">
+                        View all community partners &amp; sponsors
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </div>
