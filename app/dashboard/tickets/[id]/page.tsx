@@ -153,7 +153,7 @@ export default function TicketDetailPage({
                 <Calendar className="h-3.5 w-3.5 text-[#8B5CFF]" />
                 Dates
               </span>
-              <span className="text-white font-medium">Nov 30 – Dec 04, 2026</span>
+              <span className="text-white font-medium">Dec 2 - Dec 4, 2026</span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-white/40">Ticket ID</span>

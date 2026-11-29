@@ -2,9 +2,10 @@
 
 const items = [
   "RE:INVENT FEST 2026",
-  "NOV 30 - DEC 04, 2026",
+  "DEC 02 - DEC 04, 2026",
   "LOVELY PROFESSIONAL UNIVERSITY",
   "AWS STUDENT BUILDER GROUP · LPU",
+  "AMAZON WEB SERVICES",
 ];
 
 export function EventMarquee() {

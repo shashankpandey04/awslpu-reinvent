@@ -863,7 +863,7 @@ function DashboardContent() {
                 </div>
                 <div className="flex justify-between">
                   <span>Festival Dates:</span>
-                  <span className="text-white">Nov 30 – Dec 04, 2026</span>
+                  <span className="text-white">Dec 2 - Dec 4, 2026</span>
                 </div>
                 <div className="flex justify-between items-center">
                   <span>Verification Hash:</span>
