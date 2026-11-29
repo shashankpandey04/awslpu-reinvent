@@ -66,7 +66,7 @@ export default function AdvertisementPage() {
 
           <div className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] text-white/70 font-mono">
             <Calendar className="h-3 w-3 text-[#FF2D87]" />
-            <span>Nov 30 – Dec 4, 2026</span>
+            <span>Dec 2 - Dec 4, 2026</span>
           </div>
         </div>
       </header>

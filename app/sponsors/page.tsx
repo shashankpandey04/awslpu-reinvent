@@ -128,10 +128,10 @@ export default function SponsorsPage() {
             <p className="mt-1 text-sm text-white/45">
               Interested in partnering with AWS Re:Invent Fest 2026? Reach out at{" "}
               <a
-                href="mailto:awsbuilders.lpu@gmail.com"
+                href="mailto:awsbuilders@awslpu.in"
                 className="text-[#FF00D4] underline"
               >
-                awsbuilders.lpu@gmail.com
+                awsbuilders@awslpu.in
               </a>
               .
             </p>

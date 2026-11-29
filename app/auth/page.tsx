@@ -47,10 +47,17 @@ function AuthForm() {
   const searchParams = useSearchParams();
   const { login, register } = useAuth();
 
-  const initialMode =
-    searchParams.get("mode") === "login" ? "login" : "register";
+  const modeParam = searchParams.get("mode");
+  const initialMode: "login" | "register" | "forgot" | "reset" =
+    modeParam === "login" ||
+    modeParam === "forgot" ||
+    modeParam === "reset"
+      ? modeParam
+      : "register";
 
-  const [authMode, setAuthMode] = useState<"login" | "register">(initialMode);
+  const [authMode, setAuthMode] = useState<
+    "login" | "register" | "forgot" | "reset"
+  >(initialMode);
   const [loading, setLoading] = useState(false);
 
   const [statusMessage, setStatusMessage] = useState<{
@@ -65,12 +72,25 @@ function AuthForm() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [resetToken, setResetToken] = useState(
+    searchParams.get("token") || ""
+  );
   const [referralCode, setReferralCode] = useState("");
 
   useEffect(() => {
     const mode = searchParams.get("mode");
-    if (mode === "login" || mode === "register") {
+    if (
+      mode === "login" ||
+      mode === "register" ||
+      mode === "forgot" ||
+      mode === "reset"
+    ) {
       setAuthMode(mode);
+    }
+    const tokenParam = searchParams.get("token");
+    if (tokenParam) {
+      setResetToken(tokenParam);
     }
     const refParam = searchParams.get("ref") || searchParams.get("referral");
     if (refParam) {
@@ -86,7 +106,7 @@ function AuthForm() {
       ? `&redirect=${encodeURIComponent(safeParam)}`
       : "";
 
-  const switchMode = (mode: "login" | "register") => {
+  const switchMode = (mode: "login" | "register" | "forgot" | "reset") => {
     setAuthMode(mode);
     setStatusMessage(null);
     router.replace(`/auth?mode=${mode}${redirectQuery}`, { scroll: false });
@@ -99,6 +119,67 @@ function AuthForm() {
 
     try {
       const normalizedEmail = email.trim().toLowerCase();
+
+      if (authMode === "forgot") {
+        const res = await fetch("/api/auth/forgot-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: normalizedEmail }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(
+            data.detail || "Unable to process password reset request."
+          );
+        }
+        setStatusMessage({
+          type: "success",
+          text:
+            data.message ||
+            "If an account with that email exists, a password reset link has been sent.",
+        });
+        return;
+      }
+
+      if (authMode === "reset") {
+        if (!resetToken.trim()) {
+          throw new Error(
+            "Reset token is missing. Please open the link from your email again."
+          );
+        }
+        if (password.length < 8) {
+          throw new Error("New password must be at least 8 characters long.");
+        }
+        if (password !== confirmPassword) {
+          throw new Error("Passwords do not match.");
+        }
+
+        const res = await fetch("/api/auth/reset-password", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token: resetToken.trim(),
+            new_password: password,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(
+            data.detail || "Invalid or expired password reset link."
+          );
+        }
+
+        setPassword("");
+        setConfirmPassword("");
+        setStatusMessage({
+          type: "success",
+          text:
+            data.message ||
+            "Your password has been reset. Redirecting to sign in...",
+        });
+        setTimeout(() => switchMode("login"), 1800);
+        return;
+      }
 
       if (authMode === "register") {
         await register({
@@ -213,7 +294,11 @@ function AuthForm() {
               <p className="mb-2 text-[10px] font-semibold tracking-[0.2em] text-[#FF2D87] sm:mb-5 sm:text-xs">
                 {authMode === "register"
                   ? "GET STARTED"
-                  : "GOOD TO HAVE YOU BACK"}
+                  : authMode === "forgot"
+                    ? "ACCOUNT RECOVERY"
+                    : authMode === "reset"
+                      ? "SECURITY UPDATE"
+                      : "GOOD TO HAVE YOU BACK"}
               </p>
 
               <h2 className="text-3xl font-bold tracking-[-0.06em] sm:text-5xl">
@@ -222,6 +307,18 @@ function AuthForm() {
                     Create your
                     <br />
                     <span className="text-white/40">account.</span>
+                  </>
+                ) : authMode === "forgot" ? (
+                  <>
+                    Forgot your
+                    <br />
+                    <span className="text-white/40">password?</span>
+                  </>
+                ) : authMode === "reset" ? (
+                  <>
+                    Set a new
+                    <br />
+                    <span className="text-white/40">password.</span>
                   </>
                 ) : (
                   <>
@@ -235,41 +332,47 @@ function AuthForm() {
               <p className="mt-2 text-xs leading-5 text-white/45 sm:mt-5 sm:text-sm sm:leading-7">
                 {authMode === "register"
                   ? "A few details and you're ready to go."
-                  : "Sign in to continue to your festival experience."}
+                  : authMode === "forgot"
+                    ? "Enter your registered email and we'll send you a reset link."
+                    : authMode === "reset"
+                      ? "Choose a strong password of at least 8 characters."
+                      : "Sign in to continue to your festival experience."}
               </p>
             </div>
 
-            <div className="mb-6 flex border-b border-white/15 sm:mb-10">
-              <button
-                type="button"
-                onClick={() => switchMode("register")}
-                className={`relative flex-1 pb-3 text-left text-[10px] font-semibold tracking-[0.12em] transition-colors sm:pb-4 sm:text-xs sm:tracking-[0.15em] ${
-                  authMode === "register"
-                    ? "text-[#FF00D4]"
-                    : "text-white/35 hover:text-white"
-                }`}
-              >
-                CREATE ACCOUNT
-                {authMode === "register" && (
-                  <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-[#FF00D4]" />
-                )}
-              </button>
+            {(authMode === "register" || authMode === "login") && (
+              <div className="mb-6 flex border-b border-white/15 sm:mb-10">
+                <button
+                  type="button"
+                  onClick={() => switchMode("register")}
+                  className={`relative flex-1 pb-3 text-left text-[10px] font-semibold tracking-[0.12em] transition-colors sm:pb-4 sm:text-xs sm:tracking-[0.15em] ${
+                    authMode === "register"
+                      ? "text-[#FF00D4]"
+                      : "text-white/35 hover:text-white"
+                  }`}
+                >
+                  CREATE ACCOUNT
+                  {authMode === "register" && (
+                    <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-[#FF00D4]" />
+                  )}
+                </button>
 
-              <button
-                type="button"
-                onClick={() => switchMode("login")}
-                className={`relative flex-1 pb-3 text-left text-[10px] font-semibold tracking-[0.12em] transition-colors sm:pb-4 sm:text-xs sm:tracking-[0.15em] ${
-                  authMode === "login"
-                    ? "text-[#FF00D4]"
-                    : "text-white/35 hover:text-white"
-                }`}
-              >
-                SIGN IN
-                {authMode === "login" && (
-                  <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-[#FF00D4]" />
-                )}
-              </button>
-            </div>
+                <button
+                  type="button"
+                  onClick={() => switchMode("login")}
+                  className={`relative flex-1 pb-3 text-left text-[10px] font-semibold tracking-[0.12em] transition-colors sm:pb-4 sm:text-xs sm:tracking-[0.15em] ${
+                    authMode === "login"
+                      ? "text-[#FF00D4]"
+                      : "text-white/35 hover:text-white"
+                  }`}
+                >
+                  SIGN IN
+                  {authMode === "login" && (
+                    <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-[#FF00D4]" />
+                  )}
+                </button>
+              </div>
+            )}
 
             {statusMessage && (
               <div
@@ -393,49 +496,79 @@ function AuthForm() {
                 </>
               )}
 
-              <div className="border-b border-white/20 transition-colors focus-within:border-[#FF00D4]">
-                <label className={labelClass}>Email Address *</label>
-                <input
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  className={inputClass}
-                />
-              </div>
-
-              <div className="border-b border-white/20 transition-colors focus-within:border-[#FF00D4]">
-                <label className={labelClass}>Password *</label>
-                <div className="flex items-center gap-3">
-                  <Lock className="h-4 w-4 shrink-0 text-white/30" />
+              {authMode !== "reset" && (
+                <div className="border-b border-white/20 transition-colors focus-within:border-[#FF00D4]">
+                  <label className={labelClass}>Email Address *</label>
                   <input
-                    type="password"
+                    type="email"
                     required
-                    autoComplete={
-                      authMode === "register"
-                        ? "new-password"
-                        : "current-password"
-                    }
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
                     className={inputClass}
                   />
                 </div>
-              </div>
+              )}
+
+              {authMode !== "forgot" && (
+                <div className="border-b border-white/20 transition-colors focus-within:border-[#FF00D4]">
+                  <label className={labelClass}>
+                    {authMode === "reset" ? "New Password *" : "Password *"}
+                  </label>
+                  <div className="flex items-center gap-3">
+                    <Lock className="h-4 w-4 shrink-0 text-white/30" />
+                    <input
+                      type="password"
+                      required
+                      minLength={authMode === "reset" ? 8 : undefined}
+                      autoComplete={
+                        authMode === "register" || authMode === "reset"
+                          ? "new-password"
+                          : "current-password"
+                      }
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={
+                        authMode === "reset"
+                          ? "At least 8 characters"
+                          : "Enter your password"
+                      }
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {authMode === "reset" && (
+                <div className="border-b border-white/20 transition-colors focus-within:border-[#FF00D4]">
+                  <label className={labelClass}>Confirm New Password *</label>
+                  <div className="flex items-center gap-3">
+                    <Lock className="h-4 w-4 shrink-0 text-white/30" />
+                    <input
+                      type="password"
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Re-enter your new password"
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+              )}
 
               {authMode === "login" && (
-                <p className="-mt-4 text-right text-xs text-white/45">
-                  Forgot your password?{" "}
-                  <a
-                    href="mailto:awsbuilders@awslpu.in?subject=Password%20Reset%20Request"
-                    className="font-semibold text-white underline transition-colors hover:text-[#FF00D4]"
+                <div className="-mt-4 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => switchMode("forgot")}
+                    className="text-xs font-semibold text-white/60 underline transition-colors hover:text-[#FF00D4]"
                   >
-                    Email us: awsbuilders@awslpu.in
-                  </a>
-                </p>
+                    Forgot password?
+                  </button>
+                </div>
               )}
 
               <button
@@ -448,7 +581,11 @@ function AuthForm() {
                     ? "PROCESSING..."
                     : authMode === "register"
                       ? "CREATE MY ACCOUNT"
-                      : "SIGN IN"}
+                      : authMode === "forgot"
+                        ? "SEND RESET LINK"
+                        : authMode === "reset"
+                          ? "RESET PASSWORD"
+                          : "SIGN IN"}
                 </span>
 
                 <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1" />
@@ -458,15 +595,27 @@ function AuthForm() {
             <p className="mt-5 text-center text-xs leading-6 text-white/45 sm:mt-8 sm:text-white/35">
               {authMode === "register"
                 ? "Already have an account?"
-                : "New to Re:Invent Fest?"}{" "}
+                : authMode === "forgot" || authMode === "reset"
+                  ? "Remembered your password?"
+                  : "New to Re:Invent Fest?"}{" "}
               <button
                 type="button"
                 onClick={() =>
-                  switchMode(authMode === "register" ? "login" : "register")
+                  switchMode(
+                    authMode === "register" ||
+                      authMode === "forgot" ||
+                      authMode === "reset"
+                      ? "login"
+                      : "register"
+                  )
                 }
                 className="font-semibold text-white transition-colors hover:text-[#FF00D4]"
               >
-                {authMode === "register" ? "Sign in" : "Create an account"}
+                {authMode === "register" ||
+                authMode === "forgot" ||
+                authMode === "reset"
+                  ? "Sign in"
+                  : "Create an account"}
               </button>
             </p>
           </section>
