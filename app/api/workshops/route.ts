@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
-import { backendFetch, backendJson } from "@/lib/api/backend"
+import { authenticatedBackendFetch, backendJson } from "@/lib/api/backend"
+import { setAuthCookies } from "@/lib/api/auth-cookies"
 
 function extractErrorMessage(data: any, fallback: string): string {
   if (!data) return fallback
@@ -25,7 +26,7 @@ export async function GET(req: Request) {
     if (track) path += `&track=${encodeURIComponent(track)}`
     if (date) path += `&date=${encodeURIComponent(date)}`
 
-    const response = await backendFetch(path)
+    const { response, refreshedTokens } = await authenticatedBackendFetch(req, path)
     if (!response.ok) {
       const err = await response.json().catch(() => null)
       return NextResponse.json(
@@ -34,7 +35,11 @@ export async function GET(req: Request) {
       )
     }
     const data = await backendJson(response)
-    return NextResponse.json(data)
+    const res = NextResponse.json(data)
+    if (refreshedTokens) {
+      setAuthCookies(res, refreshedTokens)
+    }
+    return res
   } catch (err) {
     return NextResponse.json(
       { detail: err instanceof Error ? err.message : "Error fetching workshops" },
