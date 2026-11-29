@@ -461,6 +461,11 @@ export function WorkshopTab({ user }: WorkshopTabProps) {
                       <span className="px-2 py-0.5 rounded-md text-[10px] bg-white/[0.06] text-white/70 border border-white/[0.08]">
                         {w.level}
                       </span>
+                      {w.allowed_roles && w.allowed_roles.length > 0 && (
+                        <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-amber-500/15 border border-amber-500/35 text-amber-300">
+                          Team Only ({w.allowed_roles.join(" / ")})
+                        </span>
+                      )}
                       <span className="text-[11px] text-white/40 flex items-center gap-1 ml-1">
                         <Clock className="h-3 w-3" /> {w.duration_minutes}m
                       </span>

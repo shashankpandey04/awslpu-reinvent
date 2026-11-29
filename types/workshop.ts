@@ -48,6 +48,7 @@ export interface Workshop {
   speakers?: WorkshopSpeakerInfo[]
   instructor_name: string
   instructor_bio?: string | null
+  allowed_roles?: string[]
   level: string
   duration_minutes: number
   prerequisites: string[]
