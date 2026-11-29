@@ -16,16 +16,16 @@ export function EventMarquee() {
     >
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(108,0,255,0.08),transparent_35%,rgba(255,0,212,0.08))]" />
 
-      <div className="relative flex w-max animate-marquee motion-reduce:animate-none">
+      <div className="relative flex w-max animate-marquee">
         {[0, 1].map((copy) => (
           <div
             key={copy}
             aria-hidden={copy === 1}
             className="flex shrink-0 items-center"
           >
-            {items.map((item) => (
+            {[...items, ...items].map((item, idx) => (
               <div
-                key={item}
+                key={`${copy}-${idx}-${item}`}
                 className="flex items-center gap-8 px-8 sm:gap-12 sm:px-12"
               >
                 <span className="whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.2em] text-white/75 sm:text-xs">
