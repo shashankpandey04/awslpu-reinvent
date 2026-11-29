@@ -7,6 +7,7 @@ import {
   ArrowUpRight,
   CalendarDays,
   Compass,
+  Handshake,
   Home,
   Info,
   LayoutDashboard,
@@ -24,6 +25,7 @@ const navLinks = [
   { label: "Experience", href: "/experience", icon: Compass },
   { label: "Schedule", href: "/schedule", icon: CalendarDays },
   { label: "Speakers", href: "/speakers", icon: Mic2 },
+  { label: "Sponsors", href: "/sponsors", icon: Handshake },
   { label: "Tickets", href: "/tickets", icon: Ticket },
   { label: "About", href: "/about", icon: Info },
 ];
