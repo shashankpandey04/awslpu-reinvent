@@ -1,119 +1,118 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  Award,
-  CalendarDays,
-  ChevronDown,
-  Code2,
-  Coins,
-  Gift,
-  GraduationCap,
-  HelpCircle,
-  MapPin,
-  Sparkles,
+  ArrowUpRight,
+  Minus,
+  Plus,
+  Search,
+  X,
 } from "lucide-react";
 
-type FaqCategory = "all" | "perks" | "certifications" | "hackathon" | "academics";
+type FaqCategory =
+  | "all"
+  | "perks"
+  | "academics"
+  | "certifications"
+  | "hackathon";
 
 interface FaqItem {
   id: string;
+  number: string;
   category: Exclude<FaqCategory, "all">;
   categoryLabel: string;
   question: string;
   answer: string;
-  highlights?: string[];
+  details?: { label: string; value: string }[];
   cta?: { label: string; href: string };
-  icon: typeof Gift;
 }
 
 const FAQ_ITEMS: FaqItem[] = [
   {
     id: "goodies",
+    number: "01",
     category: "perks",
-    categoryLabel: "Perks & Goodies",
-    question: "What goodies and perks are included with the pass?",
+    categoryLabel: "PERKS & GOODIES",
+    question: "What goodies and perks are included with my pass?",
     answer:
-      "Attendees receive an official AWS Re:Invent Fest 2026 swag kit along with cloud learning credits and subscriptions.",
-    highlights: [
-      "AWS Mug",
-      "Pen & Sticker",
-      "Official ID Card & Lanyard",
-      "$25 AWS Credits",
-      "$549 AWS Skill Builder 1-Year Subscription",
+      "Every registered attendee receives the official AWS Re:Invent Fest 2026 swag kit along with cloud credits and a full-year learning subscription.",
+    details: [
+      { label: "Merchandise", value: "AWS Mug, Pen & Sticker" },
+      { label: "Event Kit", value: "Official ID Card & Lanyard" },
+      { label: "Cloud Credits", value: "$25 AWS Credits" },
+      { label: "Learning", value: "$549 AWS Skill Builder (1-Year)" },
     ],
-    icon: Gift,
   },
   {
     id: "aws-credits",
+    number: "02",
     category: "perks",
-    categoryLabel: "Perks & Goodies",
+    categoryLabel: "PERKS & GOODIES",
     question: "Which AWS Credits will be provided?",
     answer:
-      "Credits for both the AWS Console and the AWS Builder Group will be provided to you so you can build, experiment, and deploy projects during and after the festival.",
-    icon: Coins,
+      "Credits for both the AWS Console and the AWS Builder Group will be provided to you, enabling you to build, test, and deploy cloud workloads throughout the festival and beyond.",
   },
   {
     id: "duty-leaves",
+    number: "03",
     category: "academics",
-    categoryLabel: "Attendance & Academics",
-    question: "Will I get Duty Leaves for attending the event?",
+    categoryLabel: "ATTENDANCE & ACADEMICS",
+    question: "Will I receive Duty Leaves for attending the festival?",
     answer:
-      "Yes, you will receive full-day Duty Leaves from 9:00 AM to 5:00 PM for the event.",
-    icon: GraduationCap,
+      "Yes. Full-day Duty Leaves covering 9:00 AM to 5:00 PM will be provided for the event days.",
   },
   {
     id: "ca-clashing",
+    number: "04",
     category: "academics",
-    categoryLabel: "Attendance & Academics",
-    question: "What if my CA (Continuous Assessment) clashes with the event?",
+    categoryLabel: "ATTENDANCE & ACADEMICS",
+    question: "What if my CA (Continuous Assessment) clashes with event timings?",
     answer:
-      "You will be allowed to attend your CA. Right after your CA finishes, you must return to the event venue as your event attendance will be marked there.",
-    icon: CalendarDays,
+      "You will be permitted to attend your scheduled CA. Immediately after completing your CA, you must report back to the event venue, as attendance will be marked at the venue.",
   },
   {
     id: "aws-certification",
+    number: "05",
     category: "certifications",
-    categoryLabel: "Certifications",
+    categoryLabel: "CERTIFICATIONS",
     question: "Who provides the AWS Certification?",
     answer:
       "The AWS Certification is officially provided by Amazon Web Services (AWS).",
-    icon: Award,
   },
   {
     id: "voucher-claiming",
+    number: "06",
     category: "certifications",
-    categoryLabel: "Certifications",
-    question: "How can I claim the AWS Certification Voucher?",
+    categoryLabel: "CERTIFICATIONS",
+    question: "How do I claim the AWS Certification Voucher?",
     answer:
-      "To claim the AWS Certification Voucher, you must complete the assigned tasks and consistently maintain your streak.",
-    icon: Sparkles,
+      "To claim your AWS Certification Voucher, you must complete the assigned tasks and consistently maintain your streak.",
   },
   {
     id: "mlh-hack-days",
+    number: "07",
     category: "hackathon",
-    categoryLabel: "Hackathon & Venue",
+    categoryLabel: "HACKATHON & VENUE",
     question: "How does MLH Hack Days work?",
     answer:
       "MLH Hack Days is a solo hackathon. Each participant builds their project individually using a Gemini API key.",
-    icon: Code2,
   },
   {
     id: "venue-details",
+    number: "08",
     category: "hackathon",
-    categoryLabel: "Hackathon & Venue",
-    question: "Where can I check the venue details for sessions and workshops?",
+    categoryLabel: "HACKATHON & VENUE",
+    question: "Where can I find the venue details for sessions and workshops?",
     answer:
-      "All venue details are communicated on the Schedule page of this event website. Make sure you are signed in with the account you created during registration to view your assigned venues and sessions.",
-    cta: { label: "View Event Schedule", href: "/schedule" },
-    icon: MapPin,
+      "All venue details are published on the Schedule page of this event website. Sign in with the account you used during registration to view your session timings and assigned venues.",
+    cta: { label: "Open Event Schedule", href: "/schedule" },
   },
 ];
 
-const CATEGORY_TABS: { id: FaqCategory; label: string }[] = [
-  { id: "all", label: "All Questions" },
+const CATEGORIES: { id: FaqCategory; label: string }[] = [
+  { id: "all", label: "All Topics" },
   { id: "perks", label: "Perks & Credits" },
   { id: "academics", label: "Duty Leaves & CA" },
   { id: "certifications", label: "AWS Certification" },
@@ -122,163 +121,285 @@ const CATEGORY_TABS: { id: FaqCategory; label: string }[] = [
 
 export default function FaqPage() {
   const [activeCategory, setActiveCategory] = useState<FaqCategory>("all");
-  const [openIds, setOpenIds] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(FAQ_ITEMS.map((item) => [item.id, true]))
-  );
+  const [searchQuery, setSearchQuery] = useState("");
+  const [openId, setOpenId] = useState<string | null>("goodies");
 
-  const toggleItem = (id: string) => {
-    setOpenIds((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
+  const counts = useMemo(() => {
+    const map: Record<FaqCategory, number> = {
+      all: FAQ_ITEMS.length,
+      perks: 0,
+      academics: 0,
+      certifications: 0,
+      hackathon: 0,
+    };
+    for (const item of FAQ_ITEMS) {
+      map[item.category] += 1;
+    }
+    return map;
+  }, []);
 
-  const filteredItems =
-    activeCategory === "all"
-      ? FAQ_ITEMS
-      : FAQ_ITEMS.filter((item) => item.category === activeCategory);
+  const filteredItems = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return FAQ_ITEMS.filter((item) => {
+      const matchesCat =
+        activeCategory === "all" || item.category === activeCategory;
+      if (!matchesCat) return false;
+      if (!q) return true;
+      return (
+        item.question.toLowerCase().includes(q) ||
+        item.answer.toLowerCase().includes(q) ||
+        item.categoryLabel.toLowerCase().includes(q) ||
+        (item.details?.some(
+          (d) =>
+            d.label.toLowerCase().includes(q) ||
+            d.value.toLowerCase().includes(q)
+        ) ??
+          false)
+      );
+    });
+  }, [activeCategory, searchQuery]);
 
   return (
-    <main className="min-h-screen bg-[#050505] pt-28 pb-24 text-white sm:pt-36">
-      <div className="mx-auto max-w-[1440px] px-6 sm:px-10 lg:px-16">
-        <div className="border-b border-white/15 pb-10">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1 text-[11px] font-medium uppercase tracking-[0.2em] text-[#FF00D4]">
-            <HelpCircle className="h-3.5 w-3.5" />
-            <span>Attendee Guide</span>
+    <main className="relative min-h-screen overflow-hidden bg-[#050505] text-white">
+      {/* Subtle Ambient Background */}
+      <div className="pointer-events-none fixed inset-0">
+        <div className="absolute -left-40 top-0 h-[480px] w-[480px] rounded-full bg-[#6C00FF]/10 blur-[140px]" />
+        <div className="absolute -right-40 bottom-0 h-[480px] w-[480px] rounded-full bg-[#FF00D4]/8 blur-[140px]" />
+      </div>
+
+      <div className="relative z-10 mx-auto max-w-[1440px] px-6 pb-24 pt-28 sm:px-10 sm:pt-36 lg:px-16">
+        {/* Editorial Header */}
+        <header className="border-b border-white/15 pb-12">
+          <div className="mb-6 flex items-center gap-3">
+            <span className="h-px w-8 bg-[#FF00D4]" />
+            <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/60">
+              Attendee Handbook · 2026
+            </span>
           </div>
 
-          <div className="mt-5 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <h1 className="text-4xl font-light tracking-[-0.05em] sm:text-6xl lg:text-7xl">
-              Frequently Asked <span className="text-[#FF00D4]">Questions.</span>
+          <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+            <h1 className="max-w-3xl text-[clamp(2.75rem,7vw,5.75rem)] font-extrabold leading-[0.9] tracking-[-0.06em]">
+              ANSWERS FOR
+              <br />
+              <span className="text-[#FF00D4]">BUILDERS.</span>
             </h1>
 
-            <p className="max-w-md text-sm leading-7 text-white/60 sm:text-base">
-              Everything you need to know about goodies, AWS credits, certification vouchers, Duty Leaves, CA clashes, MLH Hack Days, and venue details.
+            <p className="max-w-md text-sm leading-7 text-white/55 sm:text-base">
+              Clear guidelines on swag kits, AWS credits, certification
+              vouchers, Duty Leaves, CA clashes, MLH Hack Days, and event
+              venues.
             </p>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center gap-2">
-            {CATEGORY_TABS.map((tab) => {
-              const active = activeCategory === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveCategory(tab.id)}
-                  className={`rounded-full border px-4 py-2 text-xs font-medium tracking-wide transition-all ${
-                    active
-                      ? "border-[#FF00D4] bg-[#FF00D4]/15 text-white"
-                      : "border-white/15 bg-white/[0.03] text-white/60 hover:border-white/30 hover:text-white"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="mt-10 grid gap-4">
-          {filteredItems.map((item) => {
-            const Icon = item.icon;
-            const isOpen = !!openIds[item.id];
-
-            return (
-              <div
-                key={item.id}
-                className="overflow-hidden rounded-2xl border border-white/12 bg-white/[0.025] transition-colors hover:border-white/25"
-              >
+          {/* Search Bar */}
+          <div className="mt-10 max-w-xl">
+            <div className="flex items-center gap-3 border-b border-white/20 pb-3 transition-colors focus-within:border-[#FF00D4]">
+              <Search className="h-4 w-4 shrink-0 text-white/40" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search questions, credits, Duty Leaves, vouchers..."
+                className="w-full bg-transparent text-sm text-white placeholder-white/30 outline-none sm:text-base"
+              />
+              {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => toggleItem(item.id)}
-                  aria-expanded={isOpen}
-                  className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left sm:px-8 sm:py-6"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  className="text-white/40 transition-colors hover:text-white"
                 >
-                  <div className="flex items-start gap-4 sm:items-center">
-                    <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#FF00D4]/30 bg-[#FF00D4]/10 text-[#FF00D4] sm:mt-0">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <span className="block text-[10px] font-semibold uppercase tracking-[0.2em] text-white/45">
-                        {item.categoryLabel}
-                      </span>
-                      <h2 className="mt-1 text-base font-medium tracking-tight text-white sm:text-lg">
-                        {item.question}
-                      </h2>
-                    </div>
-                  </div>
-
-                  <ChevronDown
-                    className={`h-5 w-5 shrink-0 text-white/50 transition-transform duration-200 ${
-                      isOpen ? "rotate-180 text-[#FF00D4]" : ""
-                    }`}
-                  />
+                  <X className="h-4 w-4" />
                 </button>
-
-                {isOpen && (
-                  <div className="border-t border-white/10 px-6 pb-6 pt-4 sm:px-8 sm:pl-[5.5rem]">
-                    <p className="text-sm leading-7 text-white/75 sm:text-base">
-                      {item.answer}
-                    </p>
-
-                    {item.highlights && item.highlights.length > 0 && (
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        {item.highlights.map((highlight) => (
-                          <span
-                            key={highlight}
-                            className="inline-flex items-center rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-white/90"
-                          >
-                            {highlight}
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    {item.cta && (
-                      <div className="mt-5">
-                        <Link
-                          href={item.cta.href}
-                          className="inline-flex items-center gap-2 rounded-lg border border-[#FF00D4]/40 bg-[#FF00D4]/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-[#FF00D4] hover:text-black"
-                        >
-                          <span>{item.cta.label}</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="mt-14 rounded-2xl border border-white/15 bg-[linear-gradient(135deg,rgba(108,0,255,0.12),rgba(255,0,212,0.08))] p-6 sm:p-10">
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#FF00D4]">
-                Still need help?
-              </p>
-              <h2 className="mt-2 text-2xl font-light tracking-tight sm:text-3xl">
-                Check the live schedule or reach out to our team.
-              </h2>
-              <p className="mt-2 text-sm text-white/60">
-                Contact us at{" "}
-                <a
-                  href="mailto:awsbuilders@awslpu.in"
-                  className="text-white underline hover:text-[#FF00D4]"
-                >
-                  awsbuilders@awslpu.in
-                </a>{" "}
-                for any additional queries.
-              </p>
+              )}
             </div>
+          </div>
+        </header>
 
+        {/* Two-Column Content */}
+        <div className="mt-12 grid gap-12 lg:grid-cols-[0.32fr_0.68fr] lg:gap-16">
+          {/* Left Sticky Rail */}
+          <aside className="lg:sticky lg:top-28 lg:self-start">
+            <p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.2em] text-white/40">
+              Filter by Topic
+            </p>
+
+            <nav className="flex flex-wrap gap-2 lg:flex-col lg:gap-1">
+              {CATEGORIES.map((cat) => {
+                const active = activeCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setActiveCategory(cat.id)}
+                    className={`group flex items-center justify-between rounded-lg px-3.5 py-2.5 text-left text-xs font-medium tracking-wide transition-all lg:w-full ${
+                      active
+                        ? "bg-white/[0.07] text-white"
+                        : "text-white/50 hover:bg-white/[0.03] hover:text-white"
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full transition-colors ${
+                          active ? "bg-[#FF00D4]" : "bg-white/20"
+                        }`}
+                      />
+                      {cat.label}
+                    </span>
+                    <span className="ml-3 font-mono text-[11px] text-white/35">
+                      {String(counts[cat.id]).padStart(2, "0")}
+                    </span>
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="mt-10 hidden border-t border-white/12 pt-8 lg:block">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#FF00D4]">
+                Direct Support
+              </p>
+              <p className="mt-2 text-xs leading-6 text-white/50">
+                Have a question not listed here? Reach out to the AWS Student
+                Builder Group LPU operations desk.
+              </p>
+              <a
+                href="mailto:awsbuilders@awslpu.in"
+                className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-white transition-colors hover:text-[#FF00D4]"
+              >
+                <span>awsbuilders@awslpu.in</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          </aside>
+
+          {/* Right Accordion List */}
+          <section aria-label="FAQ list">
+            {filteredItems.length === 0 ? (
+              <div className="border-t border-white/12 py-16 text-center">
+                <p className="text-sm text-white/50">
+                  No questions matched &ldquo;{searchQuery}&rdquo;.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setActiveCategory("all");
+                  }}
+                  className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-[#FF00D4] hover:underline"
+                >
+                  Reset Filters
+                </button>
+              </div>
+            ) : (
+              <div className="border-t border-white/15">
+                {filteredItems.map((item) => {
+                  const isOpen = openId === item.id;
+                  return (
+                    <div
+                      key={item.id}
+                      className="border-b border-white/12 transition-colors"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setOpenId(isOpen ? null : item.id)}
+                        aria-expanded={isOpen}
+                        className="group flex w-full items-start justify-between gap-6 py-7 text-left"
+                      >
+                        <div className="flex items-baseline gap-5 sm:gap-8">
+                          <span className="font-mono text-xs font-semibold text-white/30 transition-colors group-hover:text-[#FF00D4]">
+                            {item.number}
+                          </span>
+                          <div>
+                            <span className="mb-1.5 block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#FF00D4]/85">
+                              {item.categoryLabel}
+                            </span>
+                            <h2 className="text-lg font-semibold tracking-tight text-white transition-colors group-hover:text-white/90 sm:text-xl">
+                              {item.question}
+                            </h2>
+                          </div>
+                        </div>
+
+                        <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/15 text-white/60 transition-all group-hover:border-[#FF00D4]/50 group-hover:text-white">
+                          {isOpen ? (
+                            <Minus className="h-3.5 w-3.5 text-[#FF00D4]" />
+                          ) : (
+                            <Plus className="h-3.5 w-3.5" />
+                          )}
+                        </span>
+                      </button>
+
+                      {isOpen && (
+                        <div className="pb-8 pl-9 pr-4 sm:pl-14 sm:pr-12">
+                          <p className="text-sm leading-7 text-white/70 sm:text-base">
+                            {item.answer}
+                          </p>
+
+                          {item.details && (
+                            <div className="mt-5 grid grid-cols-1 gap-3 border-t border-white/10 pt-5 sm:grid-cols-2">
+                              {item.details.map((detail) => (
+                                <div
+                                  key={detail.label}
+                                  className="rounded-lg border border-white/10 bg-white/[0.02] px-4 py-3"
+                                >
+                                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/40">
+                                    {detail.label}
+                                  </p>
+                                  <p className="mt-1 text-sm font-medium text-white">
+                                    {detail.value}
+                                  </p>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {item.cta && (
+                            <div className="mt-6">
+                              <Link
+                                href={item.cta.href}
+                                className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#FF00D4] transition-colors hover:text-white"
+                              >
+                                <span>{item.cta.label}</span>
+                                <ArrowRight className="h-3.5 w-3.5" />
+                              </Link>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Bottom CTA Strip */}
+        <footer className="mt-20 flex flex-col items-start justify-between gap-6 border-t border-white/15 pt-10 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/40">
+              Ready for Re:Invent Fest 2026?
+            </p>
+            <p className="mt-1 text-lg font-medium tracking-tight text-white">
+              Check your schedule or grab your festival pass.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/schedule"
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-[#FF00D4] px-6 py-3.5 text-xs font-bold uppercase tracking-[0.14em] text-black transition-colors hover:bg-[#FF2D87]"
+              className="inline-flex items-center gap-2 rounded-lg border border-white/20 px-5 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:border-white/50"
             >
-              <span>Explore Schedule</span>
+              <span>View Schedule</span>
+            </Link>
+            <Link
+              href="/tickets"
+              className="inline-flex items-center gap-2 rounded-lg bg-[#FF00D4] px-5 py-3 text-xs font-bold uppercase tracking-[0.14em] text-black transition-colors hover:bg-[#FF2D87]"
+            >
+              <span>Get Tickets</span>
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-        </div>
+        </footer>
       </div>
     </main>
   );
