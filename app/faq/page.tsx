@@ -106,8 +106,8 @@ const FAQ_ITEMS: FaqItem[] = [
     categoryLabel: "HACKATHON & VENUE",
     question: "Where can I find the venue details for sessions and workshops?",
     answer:
-      "All venue details are published on the Schedule page of this event website. Sign in with the account you used during registration to view your session timings and assigned venues.",
-    cta: { label: "Open Event Schedule", href: "/schedule" },
+      "All venue details are published on the Agenda page of this event website. Sign in with the account you used during registration to view your session timings and assigned venues.",
+    cta: { label: "Open Event Agenda", href: "/agenda" },
   },
 ];
 

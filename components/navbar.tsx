@@ -23,7 +23,7 @@ import { useAuth } from "@/providers/auth-provider";
 
 const navLinks = [
   { label: "Home", href: "/", icon: Home },
-  { label: "Schedule", href: "/schedule", icon: CalendarDays },
+  { label: "Agenda", href: "/agenda", icon: CalendarDays },
   { label: "Speakers", href: "/speakers", icon: Mic2 },
   { label: "Sponsors", href: "/sponsors", icon: Handshake },
   { label: "Tickets", href: "/tickets", icon: Ticket },
