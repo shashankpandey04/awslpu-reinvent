@@ -23,14 +23,17 @@ import {
   CheckCircle2,
   Ban,
   Loader2,
-  GraduationCap
+  GraduationCap,
+  ArrowUpDown,
+  X
 } from "lucide-react"
 import { useAuth } from "@/providers/auth-provider"
 import { QrCode } from "@/components/qr-code"
 import { PassLanyard } from "@/components/pass-lanyard"
 import { WorkshopTab } from "@/components/dashboard/workshop-tab"
 import { AttendanceTab } from "@/components/dashboard/attendance-tab"
-import type { Ticket } from "@/types/ticketing"
+import { openRazorpayCheckout, loadRazorpayScript, type RazorpayResponse } from "@/lib/razorpay"
+import type { Order, Ticket, TicketCategory } from "@/types/ticketing"
 
 function DashboardContent() {
   const router = useRouter()
@@ -51,6 +54,14 @@ function DashboardContent() {
   const [ticketError, setTicketError] = useState<string | null>(null)
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null)
   const [copiedCode, setCopiedCode] = useState(false)
+
+  const [changeModalTicket, setChangeModalTicket] = useState<Ticket | null>(null)
+  const [categories, setCategories] = useState<TicketCategory[]>([])
+  const [loadingCategories, setLoadingCategories] = useState(false)
+  const [selectedTargetCategoryId, setSelectedTargetCategoryId] = useState<string | null>(null)
+  const [changingTier, setChangingTier] = useState(false)
+  const [changeTierError, setChangeTierError] = useState<string | null>(null)
+  const [changeTierSuccess, setChangeTierSuccess] = useState<string | null>(null)
 
   const [firstName, setFirstName] = useState("")
   const [lastName, setLastName] = useState("")
@@ -107,6 +118,122 @@ function DashboardContent() {
     }
     loadTickets()
   }, [authenticated])
+
+  const refreshTickets = async () => {
+    try {
+      const res = await fetch("/api/tickets", { cache: "no-store" })
+      if (res.ok) {
+        const data = await res.json()
+        setTickets(data.tickets || [])
+      }
+    } catch {
+      // ignore refresh errors
+    }
+  }
+
+  const openChangeTierModal = async (ticket: Ticket) => {
+    setChangeModalTicket(ticket)
+    setSelectedTargetCategoryId(null)
+    setChangeTierError(null)
+    setChangeTierSuccess(null)
+    loadRazorpayScript().catch(() => {})
+
+    try {
+      setLoadingCategories(true)
+      const res = await fetch("/api/tickets/categories", { cache: "no-store" })
+      if (res.ok) {
+        const data = await res.json()
+        setCategories(Array.isArray(data) ? data : [])
+      } else {
+        setCategories([])
+      }
+    } catch {
+      setCategories([])
+    } finally {
+      setLoadingCategories(false)
+    }
+  }
+
+  const handleConfirmTierChange = async () => {
+    if (!changeModalTicket || !selectedTargetCategoryId || changingTier) return
+
+    setChangingTier(true)
+    setChangeTierError(null)
+    setChangeTierSuccess(null)
+
+    try {
+      const res = await fetch(`/api/tickets/${changeModalTicket.id}/change-tier`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ target_category_id: selectedTargetCategoryId }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) {
+        throw new Error(data.detail || "Unable to process ticket tier change.")
+      }
+
+      if (data.action === "completed") {
+        await refreshTickets()
+        setChangeTierSuccess(
+          data.message ||
+            "Ticket tier updated successfully. Your previous ticket is now marked invalid."
+        )
+        return
+      }
+
+      if (data.action === "payment_required" && data.order) {
+        const order: Order = data.order
+        const checkoutData = order.checkout || {
+          key: order.razorpay_key_id || "",
+          order_id: order.razorpay_order_id || "",
+          amount: order.total_amount,
+          currency: order.currency || "INR",
+        }
+
+        const rzpResponse: RazorpayResponse = await openRazorpayCheckout({
+          key: checkoutData.key,
+          amount: checkoutData.amount,
+          currency: checkoutData.currency,
+          order_id: checkoutData.order_id,
+          name: "AWS Re:Invent Fest 2026",
+          description: `Pass Upgrade (${order.id.slice(-6)})`,
+          prefill: {
+            name: user ? `${user.first_name} ${user.last_name}` : "",
+            email: user?.email || "",
+            contact: user?.phone || "",
+          },
+        })
+
+        const verifyRes = await fetch(`/api/orders/${order.id}/verify`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            razorpay_payment_id: rzpResponse.razorpay_payment_id,
+            razorpay_order_id: rzpResponse.razorpay_order_id,
+            razorpay_signature: rzpResponse.razorpay_signature,
+          }),
+        })
+
+        const verifyData = await verifyRes.json().catch(() => ({}))
+        if (!verifyRes.ok) {
+          throw new Error(
+            verifyData.detail || "Payment verification failed. Please refresh your dashboard."
+          )
+        }
+
+        await refreshTickets()
+        setChangeTierSuccess(
+          "Ticket upgraded successfully! Your previous ticket has been marked invalid."
+        )
+      }
+    } catch (err) {
+      setChangeTierError(
+        err instanceof Error ? err.message : "Failed to change ticket tier."
+      )
+    } finally {
+      setChangingTier(false)
+    }
+  }
 
   const hasTicket = tickets.length > 0 && tickets.some((t) => t.status === "valid" || t.status === "used")
 
@@ -592,7 +719,9 @@ function DashboardContent() {
                                 ? "Already checked in"
                                 : ticket.status === "refunded"
                                   ? "Ticket refunded"
-                                  : "Ticket cancelled"}
+                                  : ticket.status === "invalid"
+                                    ? "Replaced / Invalidated"
+                                    : "Ticket cancelled"}
                           </p>
                         </div>
                       </div>
@@ -616,6 +745,17 @@ function DashboardContent() {
                           {copiedCode ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
                         </button>
                       </div>
+
+                      {ticket.status === "valid" && (
+                        <button
+                          type="button"
+                          onClick={() => openChangeTierModal(ticket)}
+                          className="mt-2.5 flex h-9 w-full items-center justify-center gap-2 rounded-full border border-[#FF00D4]/35 bg-[#FF00D4]/10 text-[11px] font-semibold text-[#f4c4ff] transition hover:bg-[#FF00D4] hover:text-black"
+                        >
+                          <ArrowUpDown className="h-3.5 w-3.5" />
+                          <span>Upgrade Pass</span>
+                        </button>
+                      )}
                     </div>
                   </article>
                 ))}
@@ -899,6 +1039,210 @@ function DashboardContent() {
               >
                 Close Ticket View
               </button>
+            </div>
+          </div>
+        )}
+
+        {changeModalTicket && (
+          <div
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-2 backdrop-blur-md sm:items-center sm:p-4"
+            onClick={() => !changingTier && setChangeModalTicket(null)}
+          >
+            <div
+              className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-white/10 bg-[#100c14] p-5 text-left shadow-[0_0_60px_rgba(255,0,212,0.2)] sm:max-h-[90vh] sm:rounded-3xl sm:p-7"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-white/10 pb-4">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#FF00D4]">
+                    Pass Upgrade
+                  </p>
+                  <h3 className="mt-1 text-xl font-semibold text-white">
+                    Upgrade Your Pass
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  disabled={changingTier}
+                  onClick={() => setChangeModalTicket(null)}
+                  className="rounded-full p-1.5 text-white/50 hover:bg-white/10 hover:text-white"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div className="mt-4 rounded-xl border border-white/10 bg-white/[0.03] p-3.5 text-xs">
+                <span className="text-white/50">Current Active Pass: </span>
+                <strong className="text-white">{changeModalTicket.category_name}</strong>
+              </div>
+
+              {changeTierError && (
+                <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose-500/40 bg-rose-950/30 p-3 text-xs text-rose-200">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                  <span>{changeTierError}</span>
+                </div>
+              )}
+
+              {changeTierSuccess ? (
+                <div className="mt-5 space-y-4">
+                  <div className="flex items-start gap-2.5 rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-4 text-xs text-emerald-200">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                    <span>{changeTierSuccess}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setChangeModalTicket(null)}
+                    className="flex h-11 w-full items-center justify-center rounded-full bg-[#FF00D4] text-xs font-bold uppercase tracking-wider text-black hover:bg-[#FF2D87]"
+                  >
+                    Done
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="mt-4 space-y-2.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/50">
+                      Select Target Tier
+                    </p>
+
+                    {loadingCategories ? (
+                      <div className="flex items-center justify-center py-8 text-xs text-white/50">
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#FF00D4]" />
+                        Loading available tiers...
+                      </div>
+                    ) : (
+                      (() => {
+                        const currentCat = categories.find(
+                          (c) => c.id === changeModalTicket.category_id
+                        )
+                        const currentPrice = currentCat?.price_in_paise ?? 0
+                        const upgradeCategories = categories.filter(
+                          (c) =>
+                            c.id !== changeModalTicket.category_id &&
+                            c.price_in_paise > currentPrice
+                        )
+
+                        if (upgradeCategories.length === 0) {
+                          return (
+                            <p className="rounded-xl border border-white/10 bg-white/[0.02] p-4 text-center text-xs text-white/50">
+                              You are already on the highest available pass tier.
+                            </p>
+                          )
+                        }
+
+                        return upgradeCategories.map((cat) => {
+                          const now = new Date()
+                          const salesStart = cat.sales_start ? new Date(cat.sales_start) : null
+                          const salesEnd = cat.sales_end ? new Date(cat.sales_end) : null
+                          const available =
+                            (cat.quantity ?? 0) -
+                            (cat.quantity_sold ?? 0) -
+                            (cat.quantity_reserved ?? 0)
+                          const isAvailable =
+                            cat.is_active &&
+                            !cat.is_sold_out &&
+                            cat.quantity > 0 &&
+                            available > 0 &&
+                            (!salesStart || now >= salesStart) &&
+                            (!salesEnd || now <= salesEnd)
+
+                          const diffPaise = cat.price_in_paise - currentPrice
+                          const selected = selectedTargetCategoryId === cat.id
+
+                          return (
+                            <button
+                              key={cat.id}
+                              type="button"
+                              disabled={!isAvailable || changingTier}
+                              onClick={() => setSelectedTargetCategoryId(cat.id)}
+                              className={`flex w-full items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition ${
+                                !isAvailable
+                                  ? "cursor-not-allowed border-white/5 bg-white/[0.015] opacity-45"
+                                  : selected
+                                    ? "border-[#FF00D4] bg-[#FF00D4]/10"
+                                    : "border-white/10 bg-white/[0.03] hover:border-white/25"
+                              }`}
+                            >
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm font-semibold text-white">
+                                    {cat.name}
+                                  </span>
+                                  <span
+                                    className={`rounded-full px-2 py-0.5 text-[9px] font-semibold uppercase ${
+                                      !isAvailable
+                                        ? "bg-white/10 text-white/50"
+                                        : "bg-emerald-500/15 text-emerald-300"
+                                    }`}
+                                  >
+                                    {!isAvailable ? "Unavailable" : "Upgrade"}
+                                  </span>
+                                </div>
+                                <p className="mt-0.5 text-[11px] text-white/50">
+                                  Tier Price: ₹{(cat.price_in_paise / 100).toLocaleString("en-IN")}
+                                  {isAvailable ? ` · ${available} left` : ""}
+                                </p>
+                              </div>
+
+                              <div className="text-right">
+                                <span className="text-xs font-semibold text-[#f4c4ff]">
+                                  +₹{(diffPaise / 100).toLocaleString("en-IN")}
+                                </span>
+                              </div>
+                            </button>
+                          )
+                        })
+                      })()
+                    )}
+                  </div>
+
+                  <div className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3.5 text-[11px] leading-relaxed text-amber-100/90">
+                    <p className="font-semibold text-amber-300">Important Policy Notice</p>
+                    <ul className="mt-1.5 list-disc space-y-1 pl-4 text-amber-100/80">
+                      <li>
+                        Once upgraded, your existing ticket is immediately marked{" "}
+                        <strong>invalid</strong> and replaced with your new pass.
+                      </li>
+                      <li>
+                        Tickets <strong>cannot be downgraded</strong> to a lower tier.
+                      </li>
+                      <li>
+                        <strong>No Refund Policy:</strong> Refunds are issued{" "}
+                        <strong>only</strong> if the event is cancelled or event dates are changed.
+                      </li>
+                      <li>
+                        <strong>No Coupons on Upgrades:</strong> Coupon codes cannot be applied on
+                        pass upgrades.
+                      </li>
+                    </ul>
+                  </div>
+
+                  <div className="mt-5 flex gap-3">
+                    <button
+                      type="button"
+                      disabled={changingTier}
+                      onClick={() => setChangeModalTicket(null)}
+                      className="flex h-11 flex-1 items-center justify-center rounded-full border border-white/15 text-xs font-semibold text-white/75 hover:bg-white/10"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!selectedTargetCategoryId || changingTier}
+                      onClick={handleConfirmTierChange}
+                      className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#FF00D4] text-xs font-bold uppercase tracking-wider text-black transition hover:bg-[#FF2D87] disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      {changingTier ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span>Processing...</span>
+                        </>
+                      ) : (
+                        <span>Confirm Change</span>
+                      )}
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         )}

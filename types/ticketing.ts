@@ -54,7 +54,7 @@ export interface Ticket {
   category_id: string
   category_name: string
   ticket_code: string
-  status: "valid" | "used" | "cancelled" | "refunded"
+  status: "valid" | "used" | "cancelled" | "refunded" | "invalid" | "disabled"
   created_at: string
   updated_at: string
 }
