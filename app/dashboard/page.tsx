@@ -67,6 +67,7 @@ function DashboardContent() {
   const [lastName, setLastName] = useState("")
   const [phone, setPhone] = useState("")
   const [institution, setInstitution] = useState("")
+  const [academicUid, setAcademicUid] = useState("")
   const [degree, setDegree] = useState("")
   const [department, setDepartment] = useState("")
   const [graduationYear, setGraduationYear] = useState("")
@@ -88,6 +89,7 @@ function DashboardContent() {
       setLastName(user.last_name || "")
       setPhone(user.phone || "")
       setInstitution(user.academic?.institution || "")
+      setAcademicUid(user.academic?.uid || "")
       setDegree(user.academic?.degree || "")
       setDepartment(user.academic?.department || "")
       setGraduationYear(
@@ -276,13 +278,12 @@ function DashboardContent() {
         phone: normalizedPhone
       }
 
-      if (institution.trim()) {
-        payload.academic = {
-          institution: institution.trim(),
-          degree: degree.trim() || null,
-          department: department.trim() || null,
-          graduation_year: graduationYear ? parseInt(graduationYear, 10) : null
-        }
+      payload.academic = {
+        institution: institution.trim() || null,
+        uid: academicUid.trim() || null,
+        degree: degree.trim() || null,
+        department: department.trim() || null,
+        graduation_year: graduationYear ? parseInt(graduationYear, 10) : null
       }
 
       if (linkedin.trim() || github.trim()) {
@@ -875,15 +876,27 @@ function DashboardContent() {
                 </h3>
 
                 <div className="space-y-4">
-                  <div>
-                    <label className="text-xs uppercase tracking-wider text-white/50">University / College / Company</label>
-                    <input
-                      type="text"
-                      placeholder="e.g. Lovely Professional University"
-                      value={institution}
-                      onChange={(e) => setInstitution(e.target.value)}
-                      className="mt-2 h-12 w-full rounded-xl bg-white/[0.045] px-4 text-sm text-white outline-none ring-1 ring-white/10 transition focus:ring-2 focus:ring-[#FF00D0]/70"
-                    />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="text-xs uppercase tracking-wider text-white/50">University / College / Company</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. Lovely Professional University"
+                        value={institution}
+                        onChange={(e) => setInstitution(e.target.value)}
+                        className="mt-2 h-12 w-full rounded-xl bg-white/[0.045] px-4 text-sm text-white outline-none ring-1 ring-white/10 transition focus:ring-2 focus:ring-[#FF00D0]/70"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs uppercase tracking-wider text-white/50">Academic / Registration UID</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. 12204567"
+                        value={academicUid}
+                        onChange={(e) => setAcademicUid(e.target.value)}
+                        className="mt-2 h-12 w-full rounded-xl bg-white/[0.045] px-4 text-sm text-white outline-none ring-1 ring-white/10 transition focus:ring-2 focus:ring-[#FF00D0]/70"
+                      />
+                    </div>
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-3">

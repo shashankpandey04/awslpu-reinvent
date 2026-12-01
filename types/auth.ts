@@ -1,5 +1,6 @@
 export interface Academic {
   institution: string
+  uid?: string | null
   degree?: string | null
   department?: string | null
   graduation_year?: number | null
