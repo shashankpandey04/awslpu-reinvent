@@ -13,13 +13,11 @@ import {
   Loader2,
   Search,
   Check,
-  Building2,
   Mic2,
   ChevronDown,
-  ChevronUp,
-  Tag
+  ChevronUp
 } from "lucide-react"
-import type { Workshop, WorkshopSlot, WorkshopRegistration } from "@/types/workshop"
+import type { Workshop, WorkshopRegistration } from "@/types/workshop"
 import type { AuthUser } from "@/types/auth"
 
 interface WorkshopTabProps {
@@ -98,7 +96,7 @@ export function WorkshopTab({ user }: WorkshopTabProps) {
     const dates = new Set<string>()
     workshops.forEach((w) => w.slots.forEach((s) => dates.add(s.date)))
     const arr = Array.from(dates).sort()
-    return arr.length > 0 ? arr : ["2026-11-30", "2026-12-01", "2026-12-02"]
+    return arr.length > 0 ? arr : ["2026-12-02", "2026-12-03", "2026-12-04"]
   }, [workshops])
 
   // Unique tracks for filter
@@ -108,10 +106,10 @@ export function WorkshopTab({ user }: WorkshopTabProps) {
     return Array.from(tracks)
   }, [workshops])
 
-  // Filtered workshops
+  // Reversed & filtered workshops
   const filteredWorkshops = useMemo(() => {
-    return workshops.filter((w) => {
-      const q = searchQuery.toLowerCase().trim()
+    const q = searchQuery.toLowerCase().trim()
+    return [...workshops].reverse().filter((w) => {
       const matchesSearch =
         q === "" ||
         w.title.toLowerCase().includes(q) ||
@@ -156,7 +154,7 @@ export function WorkshopTab({ user }: WorkshopTabProps) {
         throw new Error(data.detail || data.message || "Registration failed")
       }
 
-      showMessage("success", `Registered for "${data.workshop_title || 'Workshop'}"!`)
+      showMessage("success", `Registered for "${data.workshop_title || "Workshop"}"!`)
       await loadData()
     } catch (err) {
       showMessage("error", err instanceof Error ? err.message : "Error registering for workshop")
@@ -182,7 +180,7 @@ export function WorkshopTab({ user }: WorkshopTabProps) {
         throw new Error(data.detail || data.message || "Cancellation failed")
       }
 
-      showMessage("success", `Cancelled registration. Spot released.`)
+      showMessage("success", "Cancelled registration. Spot released.")
       await loadData()
     } catch (err) {
       showMessage("error", err instanceof Error ? err.message : "Error cancelling registration")
@@ -242,167 +240,148 @@ export function WorkshopTab({ user }: WorkshopTabProps) {
   }
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-200">
-      {/* Toast */}
+    <div className="space-y-6">
+      {/* Feedback banner */}
       {feedback && (
         <div
-          className={`flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border text-xs shadow-lg transition-all ${
+          className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs ${
             feedback.type === "success"
-              ? "bg-emerald-950/80 border-emerald-500/40 text-emerald-200"
-              : "bg-rose-950/80 border-rose-500/40 text-rose-200"
+              ? "border-emerald-500/30 bg-emerald-950/60 text-emerald-200"
+              : "border-rose-500/30 bg-rose-950/60 text-rose-200"
           }`}
         >
           <div className="flex items-center gap-2">
             {feedback.type === "success" ? (
-              <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
             ) : (
-              <AlertCircle className="h-4 w-4 text-rose-400 shrink-0" />
+              <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
             )}
             <span className="font-medium">{feedback.text}</span>
           </div>
-          <button onClick={() => setFeedback(null)} className="text-white/40 hover:text-white p-0.5">
+          <button
+            type="button"
+            onClick={() => setFeedback(null)}
+            className="p-0.5 text-white/50 hover:text-white"
+          >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
       )}
 
-      {/* Concise Header & Daily Quota Summary */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0c0914] p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {/* Summary Bar */}
+      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.025] p-5 md:flex-row md:items-center">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="p-1 rounded-lg bg-[#FF00D4]/15 text-[#FF00D4]">
-              <GraduationCap className="h-4 w-4" />
-            </span>
-            <h2 className="text-base font-bold text-white tracking-tight">Workshops & Labs</h2>
-            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/[0.06] text-white/60 border border-white/[0.08]">
-              {myRegistrations.length} Booked
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-white/50">
-            Register for up to <strong>2 workshops per day</strong>. Switch slots anytime if spots are open.
+          <h2 className="text-lg font-semibold tracking-tight text-white">
+            Workshop Registration
+          </h2>
+          <p className="mt-1 text-xs text-white/55">
+            Select a date &amp; venue slot below to reserve your seat. You can book up to{" "}
+            <strong className="text-white/85">2 workshops per day</strong>.
           </p>
         </div>
 
-        {/* Compact Daily Quota Pills */}
         <div className="flex flex-wrap items-center gap-2">
           {festivalDates.map((dateStr, idx) => {
             const count = dailyRegCounts[dateStr] || 0
-            const isFull = count >= 2
-
             return (
               <div
                 key={dateStr}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-mono transition-all ${
-                  isFull
-                    ? "border-[#FF00D4]/40 bg-[#FF00D4]/10 text-[#ff8ce9]"
-                    : count > 0
-                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                    : "border-white/[0.08] bg-white/[0.02] text-white/60"
-                }`}
+                className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs text-white/75"
               >
-                <span className="text-[11px] font-sans font-medium text-white/80">Day {idx + 1} ({dateStr.slice(5)}):</span>
-                <span className="font-bold">
-                  {count}/2 {isFull ? "(Full)" : "booked"}
-                </span>
+                <span className="text-white/50">Day {idx + 1} ({dateStr.slice(5)}): </span>
+                <span className="font-mono font-semibold text-white">{count}/2</span>
               </div>
             )
           })}
         </div>
       </div>
 
-      {/* My Registrations (Only shown when user has bookings or while loading) */}
+      {/* My Registered Workshops */}
       {myRegistrations.length > 0 && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white/80 flex items-center gap-1.5">
-              <Check className="h-3.5 w-3.5 text-emerald-400" />
-              My Reserved Seats ({myRegistrations.length})
-            </h3>
-            <span className="text-[11px] text-white/40">Guaranteed seat reserved on your badge</span>
-          </div>
+        <section className="space-y-3">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-white/60">
+            My Registered Workshops ({myRegistrations.length})
+          </h3>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {myRegistrations.map((reg) => (
               <div
                 key={reg.id}
-                className="rounded-xl border border-emerald-500/30 bg-[#0f1412] p-3.5 flex flex-col justify-between gap-3 shadow-sm hover:border-emerald-500/50 transition"
+                className="flex flex-col justify-between gap-3 rounded-xl border border-white/12 bg-white/[0.03] p-4"
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#6C00FF]/25 border border-[#6C00FF]/40 text-[#d8b4fe]">
-                      {reg.track}
-                    </span>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                      Confirmed
+                    <span className="text-[11px] font-medium text-white/50">{reg.track}</span>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                      <Check className="h-3 w-3" /> Confirmed
                     </span>
                   </div>
 
-                  <h4 className="text-sm font-bold text-white leading-tight">{reg.workshop_title}</h4>
+                  <h4 className="text-sm font-semibold text-white">{reg.workshop_title}</h4>
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-white/70 pt-0.5">
-                    <span className="flex items-center gap-1 text-white font-medium">
-                      <Calendar className="h-3 w-3 text-[#FF00D4]" />
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5 text-xs text-white/65">
+                    <span className="flex items-center gap-1.5">
+                      <Calendar className="h-3.5 w-3.5 text-white/40" />
                       {reg.date}
                     </span>
-                    <span className="flex items-center gap-1">
-                      <Clock className="h-3 w-3 text-white/40" />
-                      {reg.start_time} - {reg.end_time}
+                    <span className="flex items-center gap-1.5">
+                      <Clock className="h-3.5 w-3.5 text-white/40" />
+                      {reg.start_time} – {reg.end_time}
                     </span>
-                    <span className="flex items-center gap-1 text-emerald-300 font-medium truncate">
-                      <MapPin className="h-3 w-3 shrink-0" />
+                    <span className="flex items-center gap-1.5">
+                      <MapPin className="h-3.5 w-3.5 text-white/40" />
                       {reg.venue_name} {reg.room ? `(${reg.room})` : ""}
                     </span>
                   </div>
-
-                  {reg.instructor_name && (
-                    <div className="text-[11px] text-white/50 flex items-center gap-1">
-                      <Mic2 className="h-3 w-3 text-white/30" />
-                      Instructor: <strong className="text-white/80">{reg.instructor_name}</strong>
-                    </div>
-                  )}
                 </div>
 
-                <div className="flex items-center justify-between pt-2 border-t border-white/[0.06]">
+                <div className="flex items-center justify-between border-t border-white/[0.08] pt-3">
                   <button
+                    type="button"
                     onClick={() => openChangeModal(reg)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-white/80 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] px-2.5 py-1 rounded-lg border border-white/[0.08] transition"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-white/85 transition hover:bg-white/[0.09]"
                   >
-                    <ArrowRightLeft className="h-3 w-3 text-[#FF00D4]" />
+                    <ArrowRightLeft className="h-3.5 w-3.5" />
                     Switch Slot
                   </button>
 
                   <button
+                    type="button"
                     onClick={() => handleCancel(reg.id, reg.workshop_title)}
                     disabled={cancellingRegId === reg.id}
-                    className="text-xs text-white/40 hover:text-rose-400 px-2 py-1 transition flex items-center gap-1"
+                    className="flex items-center gap-1 px-2 py-1 text-xs text-white/45 transition hover:text-rose-400"
                   >
-                    {cancellingRegId === reg.id ? <Loader2 className="h-3 w-3 animate-spin" /> : "Cancel Seat"}
+                    {cancellingRegId === reg.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      "Cancel"
+                    )}
                   </button>
                 </div>
               </div>
             ))}
           </div>
-        </div>
+        </section>
       )}
 
-      {/* Filter Row: Search + Track + Date */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
+      {/* Search & Filters */}
+      <div className="flex flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
         <div className="relative flex-1">
-          <Search className="h-3.5 w-3.5 text-white/40 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/40" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search workshops, speakers, topics, venues..."
-            className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-white/[0.1] bg-[#120d1c] text-white placeholder-white/40 focus:outline-none focus:ring-1 focus:ring-[#FF00D4]"
+            placeholder="Search by workshop title, speaker, or venue..."
+            className="w-full rounded-xl border border-white/12 bg-white/[0.03] py-2.5 pl-9 pr-3 text-xs text-white placeholder-white/40 outline-none focus:border-white/30"
           />
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex shrink-0 items-center gap-2">
           <select
             value={selectedTrack}
             onChange={(e) => setSelectedTrack(e.target.value)}
-            className="text-xs rounded-xl border border-white/[0.1] bg-[#120d1c] px-3 py-2 text-white focus:outline-none focus:ring-1 focus:ring-[#FF00D4]"
+            className="rounded-xl border border-white/12 bg-[#0d0c12] px-3 py-2.5 text-xs text-white outline-none focus:border-white/30"
           >
             <option value="all">All Tracks ({availableTracks.length})</option>
             {availableTracks.map((t) => (
@@ -415,7 +394,7 @@ export function WorkshopTab({ user }: WorkshopTabProps) {
           <select
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
-            className="text-xs rounded-xl border border-white/[0.1] bg-[#120d1c] px-3 py-2 text-white focus:outline-none focus:ring-1 focus:ring-[#FF00D4]"
+            className="rounded-xl border border-white/12 bg-[#0d0c12] px-3 py-2.5 text-xs text-white outline-none focus:border-white/30"
           >
             <option value="all">All Dates ({festivalDates.length})</option>
             {festivalDates.map((d) => (
@@ -427,17 +406,19 @@ export function WorkshopTab({ user }: WorkshopTabProps) {
         </div>
       </div>
 
-      {/* Workshop Catalog */}
+      {/* Workshop Catalog (Reversed Order) */}
       {loading ? (
-        <div className="py-12 text-center rounded-2xl border border-white/[0.06] bg-white/[0.01]">
-          <Loader2 className="h-5 w-5 text-[#FF00D4] animate-spin mx-auto mb-2" />
-          <p className="text-xs text-white/40">Loading workshops...</p>
+        <div className="rounded-2xl border border-white/10 bg-white/[0.02] py-14 text-center">
+          <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin text-white/60" />
+          <p className="text-xs text-white/45">Loading workshops...</p>
         </div>
       ) : filteredWorkshops.length === 0 ? (
-        <div className="py-10 text-center rounded-2xl border border-dashed border-white/[0.08] bg-white/[0.01]">
-          <GraduationCap className="h-8 w-8 text-white/20 mx-auto mb-1.5" />
-          <p className="text-xs font-semibold text-white/70">No workshops found</p>
-          <p className="text-[11px] text-white/40 mt-0.5">Try clearing your search query or track filter.</p>
+        <div className="rounded-2xl border border-dashed border-white/10 bg-white/[0.015] py-12 text-center">
+          <GraduationCap className="mx-auto mb-2 h-7 w-7 text-white/25" />
+          <p className="text-xs font-medium text-white/70">No workshops match your filters</p>
+          <p className="mt-1 text-[11px] text-white/40">
+            Try clearing your search query or selecting all dates.
+          </p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -447,99 +428,91 @@ export function WorkshopTab({ user }: WorkshopTabProps) {
             const isLongDesc = (w.description || "").length > 180
 
             return (
-              <div
+              <article
                 key={w.id}
-                className="rounded-2xl border border-white/[0.08] bg-[#0c0914] overflow-hidden shadow-sm hover:border-white/[0.15] transition"
+                className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.025]"
               >
-                {/* Workshop Header Card */}
-                <div className="p-4 sm:p-5 space-y-2.5">
+                <div className="space-y-2.5 p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#FF00D4]/15 border border-[#FF00D4]/30 text-[#ff80e5]">
-                        {w.track}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-md text-[10px] bg-white/[0.06] text-white/70 border border-white/[0.08]">
-                        {w.level}
-                      </span>
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-white/55">
+                      <span className="font-medium text-white/80">{w.track}</span>
+                      <span>·</span>
+                      <span>{w.level}</span>
+                      <span>·</span>
+                      <span>{w.duration_minutes} mins</span>
                       {w.allowed_roles && w.allowed_roles.length > 0 && (
-                        <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-amber-500/15 border border-amber-500/35 text-amber-300">
-                          Team Only ({w.allowed_roles.join(" / ")})
-                        </span>
+                        <>
+                          <span>·</span>
+                          <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium uppercase text-white/80">
+                            Team Only ({w.allowed_roles.join(" / ")})
+                          </span>
+                        </>
                       )}
-                      <span className="text-[11px] text-white/40 flex items-center gap-1 ml-1">
-                        <Clock className="h-3 w-3" /> {w.duration_minutes}m
-                      </span>
                     </div>
 
                     {userRegForThisWorkshop && (
-                      <span className="text-[10px] font-bold font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
                         <Check className="h-3 w-3" /> Registered
                       </span>
                     )}
                   </div>
 
-                  <h3 className="text-sm sm:text-base font-bold text-white leading-snug">{w.title}</h3>
+                  <h3 className="text-base font-semibold leading-snug text-white">
+                    {w.title}
+                  </h3>
 
-                  {/* Speaker / Instructor Info */}
-                  <div className="flex items-center gap-2 text-xs text-white/75">
-                    <Mic2 className="h-3.5 w-3.5 text-[#FF00D4] shrink-0" />
-                    <span className="font-semibold text-white">
+                  <div className="flex items-center gap-2 text-xs text-white/65">
+                    <Mic2 className="h-3.5 w-3.5 shrink-0 text-white/40" />
+                    <span className="font-medium text-white/85">
                       {w.speaker?.full_name || w.instructor_name}
                     </span>
                     {(w.speaker?.designation || w.speaker?.company) && (
-                      <span className="text-[11px] text-white/40 truncate">
-                        • {w.speaker.designation} {w.speaker.company ? `(${w.speaker.company})` : ""}
+                      <span className="truncate text-[11px] text-white/45">
+                        — {w.speaker.designation}{" "}
+                        {w.speaker.company ? `(${w.speaker.company})` : ""}
                       </span>
                     )}
                   </div>
 
-                  {/* Description (Clamped for conciseness) */}
                   {w.description && (
-                    <div className="text-xs text-white/60 leading-relaxed">
+                    <div className="text-xs leading-relaxed text-white/55">
                       <p className={isDescExpanded ? "" : "line-clamp-2"}>{w.description}</p>
                       {isLongDesc && (
                         <button
                           type="button"
                           onClick={() => toggleDescription(w.id)}
-                          className="text-[11px] text-[#FF00D4] hover:underline mt-0.5 flex items-center gap-0.5"
+                          className="mt-1 inline-flex items-center gap-0.5 text-[11px] font-medium text-white/75 hover:text-white"
                         >
                           {isDescExpanded ? (
-                            <>Show less <ChevronUp className="h-3 w-3" /></>
+                            <>
+                              Show less <ChevronUp className="h-3 w-3" />
+                            </>
                           ) : (
-                            <>Read more <ChevronDown className="h-3 w-3" /></>
+                            <>
+                              Read more <ChevronDown className="h-3 w-3" />
+                            </>
                           )}
                         </button>
                       )}
                     </div>
                   )}
 
-                  {/* Prerequisites Tags (compact) */}
                   {w.prerequisites.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1 pt-1">
-                      <span className="text-[10px] text-white/40 uppercase font-semibold mr-1">Reqs:</span>
-                      {w.prerequisites.map((p, i) => (
-                        <span
-                          key={i}
-                          className="text-[10px] bg-white/[0.04] text-white/60 border border-white/[0.08] px-2 py-0.5 rounded"
-                        >
-                          {p}
-                        </span>
-                      ))}
-                    </div>
+                    <p className="pt-0.5 text-[11px] text-white/45">
+                      <span className="font-medium text-white/60">Prerequisites:</span>{" "}
+                      {w.prerequisites.join(", ")}
+                    </p>
                   )}
                 </div>
 
-                {/* Slots List (Concise interactive pills) */}
-                <div className="border-t border-white/[0.06] bg-white/[0.015] p-3 sm:p-4">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-white/50 mb-2 flex items-center justify-between">
-                    <span>Available Venues & Day Slots ({w.slots.length})</span>
-                    <span className="text-[10px] font-normal normal-case text-white/40">Select a slot to reserve your seat</span>
-                  </div>
-
+                {/* Clean Slot List */}
+                <div className="border-t border-white/[0.08] bg-black/25 px-5 py-4">
                   {w.slots.length === 0 ? (
-                    <p className="text-xs text-white/40 italic py-1">Slots for this workshop will be scheduled shortly.</p>
+                    <p className="text-xs italic text-white/40">
+                      Slots for this workshop will be scheduled shortly.
+                    </p>
                   ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                    <div className="divide-y divide-white/[0.07]">
                       {w.slots.map((slot) => {
                         const isRegisteredHere = userRegForThisWorkshop?.slot_id === slot.slot_id
                         const isFull = slot.available_spots <= 0
@@ -550,83 +523,86 @@ export function WorkshopTab({ user }: WorkshopTabProps) {
                         return (
                           <div
                             key={slot.slot_id}
-                            className={`rounded-xl border p-2.5 flex flex-col justify-between gap-2 transition ${
-                              isRegisteredHere
-                                ? "border-emerald-500/40 bg-emerald-500/10"
-                                : isFull
-                                ? "border-white/[0.05] bg-white/[0.01] opacity-60"
-                                : "border-white/[0.08] bg-[#120d1c] hover:border-[#FF00D4]/30"
-                            }`}
+                            className="flex flex-col justify-between gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
                           >
-                            <div className="space-y-1">
-                              <div className="flex items-center justify-between text-xs">
-                                <span className="font-bold text-white flex items-center gap-1">
-                                  <Calendar className="h-3 w-3 text-[#FF00D4]" />
-                                  {slot.date}
-                                </span>
-                                <span className="text-[10px] font-mono text-white/50">
-                                  {slot.start_time}-{slot.end_time}
-                                </span>
-                              </div>
-
-                              <div className="flex items-center justify-between text-[11px] text-white/70">
-                                <span className="flex items-center gap-1 truncate text-white/80">
-                                  <MapPin className="h-3 w-3 text-emerald-400 shrink-0" />
-                                  <span className="truncate">{slot.venue_name}</span>
-                                </span>
-                                <span
-                                  className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded ${
-                                    isRegisteredHere
-                                      ? "text-emerald-300"
-                                      : isFull
-                                      ? "text-rose-400"
-                                      : "text-white/60"
-                                  }`}
-                                >
-                                  {isRegisteredHere ? "YOUR SEAT" : isFull ? "FULL" : `${slot.available_spots} left`}
-                                </span>
-                              </div>
+                            <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
+                              <span className="flex items-center gap-1.5 font-medium text-white">
+                                <Calendar className="h-3.5 w-3.5 text-white/45" />
+                                {slot.date}
+                              </span>
+                              <span className="flex items-center gap-1.5 font-mono text-white/70">
+                                <Clock className="h-3.5 w-3.5 text-white/40" />
+                                {slot.start_time} – {slot.end_time}
+                              </span>
+                              <span className="flex items-center gap-1.5 text-white/70">
+                                <MapPin className="h-3.5 w-3.5 text-white/40" />
+                                {slot.venue_name}
+                              </span>
                             </div>
 
-                            {/* Slot action button */}
-                            <div>
+                            <div className="flex items-center justify-between gap-4 sm:justify-end">
+                              <span
+                                className={`font-mono text-[11px] ${
+                                  isRegisteredHere
+                                    ? "text-emerald-300"
+                                    : isFull
+                                    ? "text-rose-400"
+                                    : "text-white/50"
+                                }`}
+                              >
+                                {isRegisteredHere
+                                  ? "Your Seat"
+                                  : isFull
+                                  ? "Full"
+                                  : `${slot.available_spots} open`}
+                              </span>
+
                               {isRegisteredHere ? (
-                                <div className="w-full py-1 text-center text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 rounded-lg border border-emerald-500/20">
-                                  ✓ Registered
-                                </div>
+                                <span className="inline-flex h-8 items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/15 px-3.5 text-xs font-medium text-emerald-300">
+                                  <Check className="h-3.5 w-3.5" />
+                                  Registered
+                                </span>
                               ) : isFull ? (
                                 <button
+                                  type="button"
                                   disabled
-                                  className="w-full py-1 text-[11px] text-white/30 bg-white/[0.02] rounded-lg border border-white/[0.05] cursor-not-allowed"
+                                  className="h-8 cursor-not-allowed rounded-lg border border-white/10 bg-white/[0.03] px-4 text-xs text-white/35"
                                 >
-                                  Full (0 spots)
+                                  Full
                                 </button>
                               ) : isDailyLimitReached ? (
                                 <button
+                                  type="button"
                                   disabled
                                   title={`Daily limit reached: 2 workshops registered on ${slot.date}`}
-                                  className="w-full py-1 text-[11px] text-amber-300/80 bg-amber-500/10 rounded-lg border border-amber-500/20 cursor-not-allowed font-medium"
+                                  className="h-8 cursor-not-allowed rounded-lg border border-white/10 bg-white/[0.03] px-3.5 text-xs text-white/45"
                                 >
-                                  Day Limit Reached (2/2)
+                                  Day Limit (2/2)
                                 </button>
                               ) : userRegForThisWorkshop ? (
                                 <button
+                                  type="button"
                                   onClick={() => handleRegister(w.id, slot.slot_id, slot.date)}
                                   disabled={isRegistering}
-                                  className="w-full py-1 text-[11px] font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg transition flex items-center justify-center gap-1"
+                                  className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/[0.06] px-4 text-xs font-medium text-white transition hover:bg-white/[0.14]"
                                 >
-                                  {isRegistering ? <Loader2 className="h-3 w-3 animate-spin" /> : "Switch to this slot"}
+                                  {isRegistering ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  ) : (
+                                    "Switch Slot"
+                                  )}
                                 </button>
                               ) : (
                                 <button
+                                  type="button"
                                   onClick={() => handleRegister(w.id, slot.slot_id, slot.date)}
                                   disabled={isRegistering}
-                                  className="w-full py-1 text-[11px] font-semibold text-white bg-[#FF00D4] hover:bg-[#FF2D87] shadow-xs rounded-lg transition flex items-center justify-center gap-1"
+                                  className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-white px-4 text-xs font-semibold text-black transition hover:bg-white/90 disabled:opacity-50"
                                 >
                                   {isRegistering ? (
-                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                   ) : (
-                                    `Claim Seat (${slot.available_spots} open)`
+                                    "Register"
                                   )}
                                 </button>
                               )}
@@ -637,39 +613,46 @@ export function WorkshopTab({ user }: WorkshopTabProps) {
                     </div>
                   )}
                 </div>
-              </div>
+              </article>
             )
           })}
         </div>
       )}
 
-      {/* Concise Modal: Change Workshop Slot */}
+      {/* Modal: Switch Workshop Seat */}
       {changeModalOpen && changingReg && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
-          <div className="relative w-full max-w-md rounded-2xl border border-white/[0.12] bg-[#0c0914] p-5 shadow-2xl text-white space-y-4">
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
-              <h3 className="text-sm font-bold text-white flex items-center gap-1.5">
-                <ArrowRightLeft className="h-4 w-4 text-[#FF00D4]" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xs">
+          <div className="relative w-full max-w-md space-y-4 rounded-2xl border border-white/12 bg-[#0d0c12] p-5 text-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
+                <ArrowRightLeft className="h-4 w-4 text-white/60" />
                 Switch Workshop Seat
               </h3>
-              <button onClick={() => setChangeModalOpen(false)} className="text-white/40 hover:text-white p-1">
+              <button
+                type="button"
+                onClick={() => setChangeModalOpen(false)}
+                className="p-1 text-white/40 hover:text-white"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            {/* Current Held Seat */}
-            <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-2.5 text-xs">
-              <span className="text-[10px] uppercase font-bold text-white/40">Current Seat:</span>
-              <p className="font-semibold text-white truncate">{changingReg.workshop_title}</p>
-              <p className="text-white/60 text-[11px]">
-                {changingReg.date} · {changingReg.start_time}-{changingReg.end_time} ({changingReg.venue_name})
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3 text-xs">
+              <span className="text-[10px] font-semibold uppercase text-white/45">
+                Current Seat
+              </span>
+              <p className="mt-0.5 truncate font-semibold text-white">
+                {changingReg.workshop_title}
+              </p>
+              <p className="mt-0.5 text-[11px] text-white/60">
+                {changingReg.date} · {changingReg.start_time}–{changingReg.end_time} (
+                {changingReg.venue_name})
               </p>
             </div>
 
-            {/* Target Workshop Selector */}
-            <div className="space-y-2 text-xs">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/60">
-                1. Select Target Workshop
+            <div className="space-y-1.5 text-xs">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/55">
+                1. Target Workshop
               </label>
               <select
                 value={targetWorkshopId}
@@ -681,9 +664,9 @@ export function WorkshopTab({ user }: WorkshopTabProps) {
                     setTargetSlotId(targetW.slots[0].slot_id)
                   }
                 }}
-                className="w-full text-xs rounded-xl border border-white/[0.12] bg-[#17131e] px-3 py-2 text-white focus:outline-none focus:ring-1 focus:ring-[#FF00D4]"
+                className="w-full rounded-xl border border-white/12 bg-[#14121b] px-3 py-2 text-xs text-white outline-none focus:border-white/30"
               >
-                {workshops.map((w) => (
+                {[...workshops].reverse().map((w) => (
                   <option key={w.id} value={w.id}>
                     [{w.track}] {w.title}
                   </option>
@@ -691,16 +674,16 @@ export function WorkshopTab({ user }: WorkshopTabProps) {
               </select>
             </div>
 
-            {/* Target Slot Selector */}
             {selectedTargetWorkshop && (
               <div className="space-y-1.5 text-xs">
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/60">
-                  2. Select Available Slot
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/55">
+                  2. Available Slot
                 </label>
-                <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                <div className="max-h-44 space-y-1.5 overflow-y-auto pr-1">
                   {selectedTargetWorkshop.slots.map((slot) => {
                     const isCurrent =
-                      targetWorkshopId === changingReg.workshop_id && slot.slot_id === changingReg.slot_id
+                      targetWorkshopId === changingReg.workshop_id &&
+                      slot.slot_id === changingReg.slot_id
                     const isEmpty = slot.available_spots > 0 || isCurrent
                     const isSelected = targetSlotId === slot.slot_id
 
@@ -710,28 +693,28 @@ export function WorkshopTab({ user }: WorkshopTabProps) {
                         type="button"
                         disabled={!isEmpty}
                         onClick={() => setTargetSlotId(slot.slot_id)}
-                        className={`w-full text-left p-2.5 rounded-xl border text-xs transition flex items-center justify-between ${
+                        className={`flex w-full items-center justify-between rounded-xl border p-2.5 text-left text-xs transition ${
                           isSelected
-                            ? "border-[#FF00D4] bg-[#FF00D4]/15"
+                            ? "border-white bg-white/10"
                             : !isEmpty
-                            ? "border-white/[0.04] bg-white/[0.01] opacity-40 cursor-not-allowed"
-                            : "border-white/[0.08] bg-white/[0.02] hover:bg-white/[0.06]"
+                            ? "cursor-not-allowed border-white/5 bg-white/[0.01] opacity-40"
+                            : "border-white/10 bg-white/[0.02] hover:bg-white/[0.06]"
                         }`}
                       >
                         <div>
-                          <div className="font-semibold text-white">
-                            {slot.date} · {slot.start_time}-{slot.end_time}
+                          <div className="font-medium text-white">
+                            {slot.date} · {slot.start_time}–{slot.end_time}
                           </div>
                           <div className="text-[11px] text-white/50">{slot.venue_name}</div>
                         </div>
 
-                        <div className="text-right text-[10px] font-mono">
+                        <div className="text-right font-mono text-[10px]">
                           {isCurrent ? (
-                            <span className="text-emerald-400 font-semibold">Current</span>
+                            <span className="font-semibold text-emerald-400">Current</span>
                           ) : !isEmpty ? (
                             <span className="text-rose-400">Full</span>
                           ) : (
-                            <span className="text-emerald-300">{slot.available_spots} open</span>
+                            <span className="text-white/70">{slot.available_spots} open</span>
                           )}
                         </div>
                       </button>
@@ -741,12 +724,11 @@ export function WorkshopTab({ user }: WorkshopTabProps) {
               </div>
             )}
 
-            {/* Actions */}
-            <div className="pt-2 border-t border-white/[0.08] flex items-center justify-end gap-2">
+            <div className="flex items-center justify-end gap-2 border-t border-white/10 pt-3">
               <button
                 type="button"
                 onClick={() => setChangeModalOpen(false)}
-                className="px-3.5 py-1.5 text-xs font-semibold text-white/60 hover:text-white transition"
+                className="px-3.5 py-1.5 text-xs font-medium text-white/60 hover:text-white"
               >
                 Cancel
               </button>
@@ -754,9 +736,13 @@ export function WorkshopTab({ user }: WorkshopTabProps) {
                 type="button"
                 onClick={handleConfirmChange}
                 disabled={changingLoading || !targetSlotId}
-                className="px-4 py-1.5 text-xs font-semibold text-white bg-[#FF00D4] hover:bg-[#FF2D87] rounded-xl shadow-xs transition disabled:opacity-50 flex items-center gap-1"
+                className="inline-flex items-center gap-1 rounded-xl bg-white px-4 py-1.5 text-xs font-semibold text-black transition hover:bg-white/90 disabled:opacity-50"
               >
-                {changingLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Confirm Switch"}
+                {changingLoading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  "Confirm Switch"
+                )}
               </button>
             </div>
           </div>
